@@ -2,7 +2,7 @@
  * Copyright 2010-2025 JetBrains s.r.o. and Kotlin Programming Language contributors.
  * Use of this source code is governed by the Apache 2.0 license that can be found in the license/LICENSE.txt file.
  */
-
+@file:OptIn(ExperimentalForeignApi::class)
 package kotlin
 
 import kotlin.native.internal.ExportTypeInfo
@@ -10,6 +10,8 @@ import kotlin.native.internal.GCUnsafeCall
 import kotlin.native.internal.IntrinsicType
 import kotlin.native.internal.TypedIntrinsic
 import kotlin.native.internal.escapeAnalysis.Escapes
+import kotlin.native.internal.NativePtr
+import kotlinx.cinterop.ExperimentalForeignApi
 
 @ExportTypeInfo("theStringTypeInfo")
 public actual class String : Comparable<String>, CharSequence {
@@ -60,6 +62,10 @@ public actual class String : Comparable<String>, CharSequence {
     @kotlin.internal.IntrinsicConstEvaluation
     @Escapes.Nothing
     public actual external override fun compareTo(other: String): Int
+
+    @GCUnsafeCall("Kotlin_String_toNapiValue")
+    @Escapes.Nothing
+    public external fun getNapiValue(env: NativePtr): NativePtr
 
     @GCUnsafeCall("Kotlin_String_getStringLength")
     @Escapes.Nothing

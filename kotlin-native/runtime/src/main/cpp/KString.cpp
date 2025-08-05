@@ -21,6 +21,10 @@
 #include <string>
 #include <optional>
 
+#if KONAN_OHOS
+#include <napi/native_api.h>
+#endif
+
 #include "CompilerConstants.hpp"
 #include "KAssert.h"
 #include "Exceptions.h"
@@ -243,6 +247,20 @@ extern "C" void FreePermanentStringForTests(KConstRef header) {
 extern "C" KInt Kotlin_String_getStringLength(KConstRef thiz) {
     return encodingAware(thiz, [](auto thiz) { return thiz.sizeInChars(); });
 }
+
+#if KONAN_OHOS
+extern "C" KNativePtr Kotlin_String_toNapiValue(KConstRef thiz, KNativePtr env) {
+    auto toArray = thiz->array();
+    // 获取字符串的 UTF-16 数据
+    const char16_t* utf16Chars = (const char16_t*)CharArrayAddressOfElementAt(toArray, 0);
+    // 获取字符串长度（字符数，而非字节数）
+    size_t length = toArray->count_;
+
+    napi_value result;
+    napi_create_string_utf16((napi_env)env, utf16Chars, length, &result);
+    return (KNativePtr)result;
+}
+#endif
 
 extern "C" OBJ_GETTER(Kotlin_String_replace, KConstRef thizPtr, KChar oldChar, KChar newChar) {
     return encodingAware(thizPtr, [=](auto thiz) {

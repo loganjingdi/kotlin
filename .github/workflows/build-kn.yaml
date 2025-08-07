@@ -74,7 +74,7 @@ jobs:
                 -Pkotlin.native.enabled=false \
                 -Pbootstrap.local=false \
                 -Dkotlin.compiler.execution.strategy=out-of-process \
-                -Dorg.gradle.jvmargs="-Xmx6g" \
+                -Dorg.gradle.jvmargs="-Xmx12g" \
                 -Dorg.gradle.internal.http.connectionRetryCount=32 \
                 --dependency-verification=off
 
@@ -99,7 +99,7 @@ jobs:
                 -Pkotlin.native.enabled=true \
                 -Pbootstrap.local=true \
                 -Dkotlin.compiler.execution.strategy=out-of-process \
-                -Dorg.gradle.jvmargs="-Xmx6g" \
+                -Dorg.gradle.jvmargs="-Xmx12g" \
                 -Dorg.gradle.internal.http.connectionRetryCount=32 \
                 --dependency-verification=off \
                 --refresh-dependencies \
@@ -126,7 +126,7 @@ jobs:
                 -Pkotlin.native.enabled=true \
                 -Pbootstrap.local=true \
                 -Dkotlin.compiler.execution.strategy=out-of-process \
-                -Dorg.gradle.jvmargs="-Xmx6g" \
+                -Dorg.gradle.jvmargs="-Xmx12g" \
                 -Dorg.gradle.internal.http.connectionRetryCount=32 \
                 --dependency-verification=off
 

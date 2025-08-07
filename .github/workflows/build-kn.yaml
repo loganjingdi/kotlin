@@ -9,7 +9,7 @@ on:
       version:
         description: "Kotlin version to build"
         required: true
-        default: "2.2.0-ohos-01"
+        default: "2.2.0-ohos-02"
         type: string
 
 jobs:

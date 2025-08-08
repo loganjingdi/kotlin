@@ -19,7 +19,7 @@ jobs:
       matrix:
         runs-on:
           - [self-hosted, macOS, X64, kn-builder]
-          - [self-hosted, macOS, ARM64, kn-builder]
+          # - [self-hosted, macOS, ARM64, kn-builder]
     runs-on: ${{ matrix.runs-on }}
     steps:
       - uses: actions/setup-java@v4
@@ -32,11 +32,20 @@ jobs:
           distribution: "zulu"
           java-version: "21"
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "17"
+
       - name: Env check
         run: |
           set -ex
           uname -a
           echo $GRADLE_USER_HOME
+          java --version
+          echo $JAVA_HOME
+      - name: Check xcode
+        run: |
           if [ "$(uname)" = "Darwin" ]; then
             xcodebuild -version
             

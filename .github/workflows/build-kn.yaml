@@ -147,4 +147,4 @@ jobs:
     needs: build
     uses: ./.github/workflows/build-ovComposeSample.yaml
     with:
-      artifact_source: current_run
+      kn_version: ${{ inputs.kn_version }}

@@ -8,7 +8,6 @@ on:
         type: choice
         options:
           - latest_success
-          - current_run
           - online
         default: latest_success
       kn_version:
@@ -19,15 +18,16 @@ on:
   workflow_call:
     inputs:
       artifact_source:
-        required: true
+        description: "pass in current_run to use artifact from this workflow run only"
+        required: false
         type: string
-        default: latest_success
+        default: current_run
       kn_version:
         required: false
         type: string
   push:
     paths:
-      - ".github/workflows/build-ovComposeSample.yaml"
+      - ".github/workflows/build-ovComposeSample.yaml"      
 jobs:
   build:
     strategy:
@@ -45,7 +45,7 @@ jobs:
 
       - name: Download freshest kn artifact
         # Standalone (workflow_dispatch/push) OR reusable call without flag: pull latest successful artifact from previous build-kn run
-        if: ${{ inputs.artifact_source == 'latest_success' }}
+        if: ${{ inputs.artifact_source == 'latest_success' || !inputs.artifact_source}}
         uses: dawidd6/action-download-artifact@v3
         with:
           workflow: build-kn.yaml

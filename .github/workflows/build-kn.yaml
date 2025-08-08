@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         runs-on:
-          # - [self-hosted, macOS, X64, kn-builder]
+          - [self-hosted, macOS, X64, kn-builder]
           - [self-hosted, macOS, ARM64, kn-builder]
     runs-on: ${{ matrix.runs-on }}
     steps:
@@ -94,36 +94,6 @@ jobs:
                 -Porg.gradle.java.installations.auto-detect=false \
                 --dependency-verification=off
 
-      - name: Build Kotlin/Native
-        uses: nick-fields/retry@v3
-        with:
-          timeout_minutes: 1440
-          max_attempts: 32
-          command: |
-            # export KONAN_DATA_DIR=$(pwd)/cache/konan
-            # export GRADLE_USER_HOME=$(pwd)/cache/gradle
-            export JDK_18=${{ steps.setup-java-8.outputs.path }}
-            export JDK_17_0=${{ steps.setup-java-17.outputs.path }}
-
-            pkill -f "kotlin-daemon-embeddable" || true
-            ./gradlew --stop
-
-            ./gradlew :kotlin-native:dist \
-                -PdeployVersion=${{ inputs.version }} \
-                -Pversions.kotlin-native=${{ inputs.version }} \
-                -PkonanVersion=${{ inputs.version }} \
-                -Pbootstrap.kotlin.version="${{ inputs.version }}" \
-                -Pbootstrap.local.version="${{ inputs.version }}" \
-                -Pkotlin.native.enabled=true \
-                -Pbootstrap.local=true \
-                -Dkotlin.compiler.execution.strategy=out-of-process \
-                -Dorg.gradle.jvmargs="-Xmx12g" \
-                -Dorg.gradle.internal.http.connectionRetryCount=32 \
-                --dependency-verification=off \
-                --refresh-dependencies \
-                -Porg.gradle.java.installations.auto-detect=false \
-                --no-daemon
-
       - name: Build platformlibs and publish Kotlin/Native
         uses: nick-fields/retry@v3
         with:
@@ -138,7 +108,7 @@ jobs:
             pkill -f "kotlin-daemon-embeddable" || true
             ./gradlew --stop
 
-            ./gradlew :kotlin-native:distPlatformLibs publish \
+            ./gradlew :kotlin-native:bundle publish \
                 -PdeployVersion=${{ inputs.version }} \
                 -Pversions.kotlin-native=${{ inputs.version }} \
                 -PkonanVersion=${{ inputs.version }} \

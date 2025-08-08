@@ -65,6 +65,8 @@ jobs:
       - name: Clone ovCompose-sample
         run: |
           git clone https://gitcode.com/RushC4/ovCompose-sample.git ovCompose-sample
+          cd ovCompose-sample
+          git log -1
 
       - name: Switch to local maven repository
         if: ${{ inputs.artifact_source != 'online' }}

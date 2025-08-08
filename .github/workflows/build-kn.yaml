@@ -102,7 +102,9 @@ jobs:
           command: |
             # export KONAN_DATA_DIR=$(pwd)/cache/konan
             # export GRADLE_USER_HOME=$(pwd)/cache/gradle
-          
+            export JDK_18=${{ steps.setup-java-8.outputs.path }}
+            export JDK_17_0=${{ steps.setup-java-17.outputs.path }}
+
             pkill -f "kotlin-daemon-embeddable" || true
             ./gradlew --stop
 
@@ -119,6 +121,7 @@ jobs:
                 -Dorg.gradle.internal.http.connectionRetryCount=32 \
                 --dependency-verification=off \
                 --refresh-dependencies \
+                -Porg.gradle.java.installations.auto-detect=false \
                 --no-daemon
 
       - name: Build platformlibs and publish Kotlin/Native
@@ -129,6 +132,8 @@ jobs:
           command: |
             # export KONAN_DATA_DIR=$(pwd)/cache/konan
             # export GRADLE_USER_HOME=$(pwd)/cache/gradle
+            export JDK_18=${{ steps.setup-java-8.outputs.path }}
+            export JDK_17_0=${{ steps.setup-java-17.outputs.path }}
 
             pkill -f "kotlin-daemon-embeddable" || true
             ./gradlew --stop
@@ -144,6 +149,7 @@ jobs:
                 -Dkotlin.compiler.execution.strategy=out-of-process \
                 -Dorg.gradle.jvmargs="-Xmx12g" \
                 -Dorg.gradle.internal.http.connectionRetryCount=32 \
+                -Porg.gradle.java.installations.auto-detect=false \
                 --dependency-verification=off
 
       - name: Upload local repo

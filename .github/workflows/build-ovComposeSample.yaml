@@ -153,3 +153,11 @@ jobs:
           hdc install entry/build/default/outputs/default/entry-default-signed.hap
           hdc install entry/build/default/outputs/ohosTest/entry-ohosTest-signed.hap
           hdc shell aa test -b com.tencent.compose -m entry_test -s unittest OpenHarmonyTestRunner -s class tester -s timeout 10000
+
+          cp entry/build/default/outputs/default/entry-default-signed.hap ./ovComposeSample-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.build-mode }}.hap
+      
+      - name: Upload hap
+        uses: actions/upload-artifact@v4
+        with:
+          name: ovComposeSample-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.build-mode }}-hap
+          path: ./ovComposeSample-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.build-mode }}.hap

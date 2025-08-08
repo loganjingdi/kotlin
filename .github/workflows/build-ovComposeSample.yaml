@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       artifact_source:
-        description: "How to get kn artifact"
+        description: "How to get kn artifact. leave empty / online: online hosted artifact, latest_success: artifact from last successful run, current_run: artifact from this workflow run"
         required: true
         type: choice
         options:
@@ -27,7 +27,7 @@ on:
         type: string
   push:
     paths:
-      - ".github/workflows/build-ovComposeSample.yaml"      
+      - ".github/workflows/build-ovComposeSample.yaml"
 jobs:
   build:
     strategy:
@@ -44,8 +44,7 @@ jobs:
           rm -rf cache
 
       - name: Download freshest kn artifact
-        # Standalone (workflow_dispatch/push) OR reusable call without flag: pull latest successful artifact from previous build-kn run
-        if: ${{ inputs.artifact_source == 'latest_success' || !inputs.artifact_source}}
+        if: ${{ inputs.artifact_source == 'latest_success' }}
         uses: dawidd6/action-download-artifact@v3
         with:
           workflow: build-kn.yaml
@@ -55,7 +54,6 @@ jobs:
           if_no_artifact_found: fail
 
       - name: Download kn artifact from current run
-        # Reusable invocation with flag: download artifact produced earlier in THIS caller workflow run
         if: ${{ inputs.artifact_source == 'current_run' }}
         uses: actions/download-artifact@v4
         with:
@@ -69,12 +67,12 @@ jobs:
           git log -1
 
       - name: Switch to local maven repository
-        if: ${{ inputs.artifact_source != 'online' }}
+        if: ${{ inputs.artifact_source != '' && inputs.artifact_source != 'online' }}
         run: |
           repo=$(realpath repo)
           sed -i '' "s#maven(\"https://kotlinnativeohos.online/maven\")#maven(\"$repo\")#g" ovCompose-sample/settings.gradle.kts
           cat ovCompose-sample/settings.gradle.kts
-      
+
       - name: Set Kotlin version
         if: ${{ inputs.kn_version }}
         run: |
@@ -125,13 +123,13 @@ jobs:
         run: |
           rm -rf *
           ls -lah
-      
+
       - name: Download ovComposeSample harmony project
         uses: actions/download-artifact@v4
         with:
           name: ovComposeSample-harmony_project-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.build-mode }}
           path: .
-      
+
       - name: Add signing configs
         run: |
           sed -i '' 's|"signingConfigs": \[\],|${{ secrets.OVCOMPOSE_SAMPLE_SIGNING_CONFIG }}|g' build-profile.json5
@@ -155,7 +153,7 @@ jobs:
           hdc shell aa test -b com.tencent.compose -m entry_test -s unittest OpenHarmonyTestRunner -s class tester -s timeout 10000
 
           cp entry/build/default/outputs/default/entry-default-signed.hap ./ovComposeSample-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.build-mode }}.hap
-      
+
       - name: Upload hap
         uses: actions/upload-artifact@v4
         with:

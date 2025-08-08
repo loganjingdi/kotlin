@@ -1,7 +1,30 @@
 name: Build ovComposeSample
 on:
   workflow_dispatch:
+    inputs:
+      artifact_source:
+        description: "How to get kn artifact"
+        required: true
+        type: choice
+        options:
+          - latest_success
+          - current_run
+          - online
+        default: latest_success
+      kn_version:
+        description: "Kotlin version to use"
+        required: false
+        type: string
+
   workflow_call:
+    inputs:
+      artifact_source:
+        required: true
+        type: string
+        default: latest_success
+      kn_version:
+        required: false
+        type: string
   push:
     paths:
       - ".github/workflows/build-ovComposeSample.yaml"
@@ -16,11 +39,13 @@ jobs:
       - name: Clean working dir
         # in case running on self hosted runner
         run: |
+          echo ${{ github.event_name }}
           rm -rf ovCompose-sample
           rm -rf cache
 
       - name: Download freshest kn artifact
-        if: github.event_name != 'workflow_call'
+        # Standalone (workflow_dispatch/push) OR reusable call without flag: pull latest successful artifact from previous build-kn run
+        if: ${{ inputs.artifact_source == 'latest_success' }}
         uses: dawidd6/action-download-artifact@v3
         with:
           workflow: build-kn.yaml
@@ -29,8 +54,9 @@ jobs:
           workflow_conclusion: success
           if_no_artifact_found: fail
 
-      - name: Download kn artifact
-        if: github.event_name == 'workflow_call'
+      - name: Download kn artifact from current run
+        # Reusable invocation with flag: download artifact produced earlier in THIS caller workflow run
+        if: ${{ inputs.artifact_source == 'current_run' }}
         uses: actions/download-artifact@v4
         with:
           name: kn-build-${{ runner.os}}-${{ runner.arch }}
@@ -41,9 +67,17 @@ jobs:
           git clone https://gitcode.com/RushC4/ovCompose-sample.git ovCompose-sample
 
       - name: Switch to local maven repository
+        if: ${{ inputs.artifact_source != 'online' }}
         run: |
           repo=$(realpath repo)
           sed -i '' "s#maven(\"https://kotlinnativeohos.online/maven\")#maven(\"$repo\")#g" ovCompose-sample/settings.gradle.kts
+          cat ovCompose-sample/settings.gradle.kts
+      
+      - name: Set Kotlin version
+        if: ${{ inputs.kn_version }}
+        run: |
+          sed -i '' "s|kotlin = .*|kotlin = \"${{ inputs.kn_version }}\"|g" ovCompose-sample/gradle/libs.versions.toml
+          cat ovCompose-sample/gradle/libs.versions.toml
 
       - name: Build debug
         run: |

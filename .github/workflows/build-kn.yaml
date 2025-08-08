@@ -91,6 +91,7 @@ jobs:
                 -Dkotlin.compiler.execution.strategy=out-of-process \
                 -Dorg.gradle.jvmargs="-Xmx12g" \
                 -Dorg.gradle.internal.http.connectionRetryCount=32 \
+                -Porg.gradle.java.installations.auto-detect=false \
                 --dependency-verification=off
 
       - name: Build Kotlin/Native

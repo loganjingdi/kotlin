@@ -18,8 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         runs-on:
-          - [self-hosted, macOS, X64, kn-builder]
-          # - [self-hosted, macOS, ARM64, kn-builder]
+          # - [self-hosted, macOS, X64, kn-builder]
+          - [self-hosted, macOS, ARM64, kn-builder]
     runs-on: ${{ matrix.runs-on }}
     steps:
       - uses: actions/setup-java@v4

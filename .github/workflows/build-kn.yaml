@@ -100,6 +100,7 @@ jobs:
           command: |
             # export KONAN_DATA_DIR=$(pwd)/cache/konan
             # export GRADLE_USER_HOME=$(pwd)/cache/gradle
+
             export JDK_18=${{ steps.setup-java-8.outputs.path }}
             # export JDK_17_0=${{ steps.setup-java-17.outputs.path }}
             export JDK_11=${{ steps.setup-java-11.outputs.path }}
@@ -117,7 +118,9 @@ jobs:
                 -Dorg.gradle.internal.http.connectionRetryCount=32 \
                 -Porg.gradle.java.installations.auto-detect=false \
                 --dependency-verification=off \
-                -Dkotlin.daemon.useFallbackStrategy=false
+                -Dkotlin.daemon.useFallbackStrategy=false \
+                -Dkotlin.daemon.log.file=./build/repo/kotlin-daemon.log \
+                -Dkotlin.incremental=false
 
       - name: Build platformlibs and publish Kotlin/Native
         uses: nick-fields/retry@v3
@@ -127,6 +130,7 @@ jobs:
           command: |
             # export KONAN_DATA_DIR=$(pwd)/cache/konan
             # export GRADLE_USER_HOME=$(pwd)/cache/gradle
+
             export JDK_18=${{ steps.setup-java-8.outputs.path }}
             # export JDK_17_0=${{ steps.setup-java-17.outputs.path }}
             export JDK_11=${{ steps.setup-java-11.outputs.path }}
@@ -146,7 +150,9 @@ jobs:
                 -Dorg.gradle.internal.http.connectionRetryCount=32 \
                 -Porg.gradle.java.installations.auto-detect=false \
                 --dependency-verification=off \
-                -Dkotlin.daemon.useFallbackStrategy=false
+                -Dkotlin.daemon.useFallbackStrategy=false \
+                -Dkotlin.daemon.log.file=./build/repo/kotlin-daemon.log \
+                -Dkotlin.incremental=false
 
       - name: Upload local repo
         uses: actions/upload-artifact@v4

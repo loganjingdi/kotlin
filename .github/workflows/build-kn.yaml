@@ -9,7 +9,7 @@ on:
       version:
         description: "Kotlin version to build"
         required: true
-        default: "2.2.0-ohos-02"
+        default: "2.2.0-ohos-03"
         type: string
       nuke-cache:
         description: "Clean all caches we can think of"
@@ -23,55 +23,38 @@ jobs:
       fail-fast: false
       matrix:
         runs-on:
-          # - [self-hosted, macOS, X64, kn-builder]
+          - [self-hosted, macOS, X64, kn-builder]
           - [self-hosted, macOS, ARM64, kn-builder]
     runs-on: ${{ matrix.runs-on }}
     steps:
-      - uses: actions/setup-java@v4
-        id: setup-java-8
-        with:
-          distribution: "zulu"
-          java-version: "8"
-
-      # - uses: actions/setup-java@v4
-      #   id: setup-java-17
-      #   with:
-      #     distribution: "zulu"
-      #     java-version: "17"
-
-      - uses: actions/setup-java@v4
-        id: setup-java-11
-        with:
-          distribution: "zulu"
-          java-version: "11"
-
-      - uses: actions/setup-java@v4
-        id: setup-java-21
-        with:
-          distribution: "zulu"
-          java-version: "21"
-
-      - name: Env check
-        run: |
-          set -ex
-          uname -a
-          echo $GRADLE_USER_HOME
-          java --version
-          echo $JAVA_HOME
-
       - name: Check xcode
         if: ${{ runner.os == 'macOS' }}
         run: |
           xcodebuild -version
-          
+
           # Extract Xcode version and check if it's at least 16.0
           XCODE_VERSION=$(xcodebuild -version | head -n1 | sed 's/Xcode //')
           REQUIRED_VERSION="16.0"
-          
+
           if [ "$(printf '%s\n' "$REQUIRED_VERSION" "$XCODE_VERSION" | sort -V | head -n1)" != "$REQUIRED_VERSION" ]; then
             echo "Error: Xcode version $XCODE_VERSION is less than required version $REQUIRED_VERSION"
             exit 1
           fi
+
+      - uses: actions/setup-java@v4
+        id: setup-java-21
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Env info
+        run: |
+          set -ex
+          uname -a
+          echo $GRADLE_USER_HOME
+          echo $KONAN_DATA_DIR
+          java --version
+          echo $JAVA_HOME
 
       - name: Checkout source from 2.2.0-ohos branch
         uses: actions/checkout@v4
@@ -79,7 +62,7 @@ jobs:
           ref: 2.2.0-ohos
 
       - name: Nuke cache
-        if: ${{ inputs.nuke-cache || inputs.nuke-cache == '' }}
+        if: ${{ inputs.nuke-cache }}
         run: |
           echo "Cleaning all caches..."
           if [ -n "$GRADLE_USER_HOME" ] && [ -d "$GRADLE_USER_HOME" ]; then
@@ -87,61 +70,44 @@ jobs:
           else
             rm -rf ~/.gradle
           fi
+
           if [ -n "$KONAN_DATA_DIR" ] && [ -d "$KONAN_DATA_DIR" ]; then
-            rm -rf "$KONAN_DATA_DIR/caches/"
+            rm -rf "$KONAN_DATA_DIR/"
+          else
+            rm -rf ~/.konan
           fi
+
           git clean -dfx
 
       - name: Publish Kotlin Native
-        uses: nick-fields/retry@v3
-        with:
-          timeout_minutes: 1440
-          max_attempts: 1
-          command: |
-            export JDK_18=${{ steps.setup-java-8.outputs.path }}
-            # export JDK_17_0=${{ steps.setup-java-17.outputs.path }}
-            export JDK_11=${{ steps.setup-java-11.outputs.path }}
+        run: |
+          unset JAVA_HOME
 
-            pkill -f "kotlin-daemon-embeddable" || true
-            ./gradlew --stop
+          ./gradlew --stop
+          ./gradlew publish \
+              -PdeployVersion=${{ inputs.version }} \
+              -Pversions.kotlin-native=${{ inputs.version }} \
+              -PkonanVersion=${{ inputs.version }} \
+              -Pkotlin.native.enabled=false \
+              -Pbootstrap.local=false \
+              --dependency-verification=off
 
-            ./gradlew publish \
-                -PdeployVersion=${{ inputs.version }} \
-                -Pversions.kotlin-native=${{ inputs.version }} \
-                -PkonanVersion=${{ inputs.version }} \
-                -Pkotlin.native.enabled=false \
-                -Pbootstrap.local=false \
-                -Dkotlin.compiler.execution.strategy=in-process \
-                -Dorg.gradle.internal.http.connectionRetryCount=32 \
-                -Porg.gradle.java.installations.auto-detect=false \
-                --dependency-verification=off \
-                -Dkotlin.daemon.useFallbackStrategy=false \
-                -Dkotlin.daemon.log.file=./build/repo/kotlin-daemon.log \
-                -Dkotlin.incremental=false
-            
-            pkill -f "kotlin-daemon-embeddable" || true
-            ./gradlew --stop
 
-            ./gradlew :kotlin-native:bundle publish \
-                -PdeployVersion=${{ inputs.version }} \
-                -Pversions.kotlin-native=${{ inputs.version }} \
-                -PkonanVersion=${{ inputs.version }} \
-                -Pbootstrap.kotlin.version="${{ inputs.version }}" \
-                -Pbootstrap.local.version="${{ inputs.version }}" \
-                -Pkotlin.native.enabled=true \
-                -Pbootstrap.local=true \
-                -Dkotlin.compiler.execution.strategy=in-process \
-                -Dorg.gradle.internal.http.connectionRetryCount=32 \
-                -Porg.gradle.java.installations.auto-detect=false \
-                --dependency-verification=off \
-                -Dkotlin.daemon.useFallbackStrategy=false \
-                -Dkotlin.daemon.log.file=./build/repo/kotlin-daemon.log \
-                -Dkotlin.incremental=false
+          ./gradlew --stop
+          ./gradlew :kotlin-native:bundle publish \
+              -PdeployVersion=${{ inputs.version }} \
+              -Pversions.kotlin-native=${{ inputs.version }} \
+              -PkonanVersion=${{ inputs.version }} \
+              -Pbootstrap.kotlin.version=${{ inputs.version }} \
+              -Pbootstrap.local.version=${{ inputs.version }} \
+              -Pkotlin.native.enabled=true \
+              -Pbootstrap.local=true \
+              --dependency-verification=off
 
       - name: Upload local repo
         uses: actions/upload-artifact@v4
         with:
-          name: kn-build-${{ runner.os}}-${{ runner.arch }}
+          name: kn-build-${{ runner.os }}-${{ runner.arch }}
           path: build/repo
 
   test-ovcompose:

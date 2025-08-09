@@ -92,15 +92,12 @@ jobs:
           fi
           git clean -dfx
 
-      - name: Publish Kotlin
+      - name: Publish Kotlin Native
         uses: nick-fields/retry@v3
         with:
           timeout_minutes: 1440
           max_attempts: 1
           command: |
-            # export KONAN_DATA_DIR=$(pwd)/cache/konan
-            # export GRADLE_USER_HOME=$(pwd)/cache/gradle
-
             export JDK_18=${{ steps.setup-java-8.outputs.path }}
             # export JDK_17_0=${{ steps.setup-java-17.outputs.path }}
             export JDK_11=${{ steps.setup-java-11.outputs.path }}
@@ -121,20 +118,7 @@ jobs:
                 -Dkotlin.daemon.useFallbackStrategy=false \
                 -Dkotlin.daemon.log.file=./build/repo/kotlin-daemon.log \
                 -Dkotlin.incremental=false
-
-      - name: Build platformlibs and publish Kotlin/Native
-        uses: nick-fields/retry@v3
-        with:
-          timeout_minutes: 1440
-          max_attempts: 1
-          command: |
-            # export KONAN_DATA_DIR=$(pwd)/cache/konan
-            # export GRADLE_USER_HOME=$(pwd)/cache/gradle
-
-            export JDK_18=${{ steps.setup-java-8.outputs.path }}
-            # export JDK_17_0=${{ steps.setup-java-17.outputs.path }}
-            export JDK_11=${{ steps.setup-java-11.outputs.path }}
-
+            
             pkill -f "kotlin-daemon-embeddable" || true
             ./gradlew --stop
 
@@ -159,13 +143,6 @@ jobs:
         with:
           name: kn-build-${{ runner.os}}-${{ runner.arch }}
           path: build/repo
-
-      # - name: Clean everything
-      #   if: always()
-      #   run: |
-      #     pwd
-      #     ls -lah
-      #     rm -rf ./*
 
   test-ovcompose:
     needs: build

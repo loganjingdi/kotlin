@@ -11,6 +11,11 @@ on:
         required: true
         default: "2.2.0-ohos-02"
         type: string
+      nuke-cache:
+        description: "Clean all caches we can think of"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build:
@@ -72,6 +77,20 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: 2.2.0-ohos
+
+      - name: Nuke cache
+        if: ${{ inputs.nuke-cache || inputs.nuke-cache == '' }}
+        run: |
+          echo "Cleaning all caches..."
+          if [ -n "$GRADLE_USER_HOME" ] && [ -d "$GRADLE_USER_HOME" ]; then
+            rm -rf "$GRADLE_USER_HOME"
+          else
+            rm -rf ~/.gradle
+          fi
+          if [ -n "$KONAN_DATA_DIR" ] && [ -d "$KONAN_DATA_DIR" ]; then
+            rm -rf "$KONAN_DATA_DIR/caches/"
+          fi
+          git clean -dfx
 
       - name: Publish Kotlin
         uses: nick-fields/retry@v3

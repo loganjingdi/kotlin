@@ -18,7 +18,7 @@
 
 构建Kotlin过程中本项目对环境的要求和上游社区一致，主要需要注意的是java和xcode版本
 
-- kotlin构建过程中会使用[Gradle toolchains](https://docs.gradle.org/current/userguide/toolchains.html)功能下载 Temurin 版本 Java，不过在 mac arm上不能自动下载21版本，需要手动安装 `brew install temurin@21`。如果您在构建过程中经常遇到 `e: Daemon compilation failed: Could not connect to Kotlin compile daemon` 报错，这可能与您使用的java发行版有关，您可以在报错上面几行找到 `[KOTLIN] Kotlin compilation 'jdkHome' argument:` 确定kotlin编译在使用的jdk，删除该jdk，让gradle自己下载需要的 Temurin 版本
+- kotlin构建过程中会使用[Gradle toolchains](https://docs.gradle.org/current/userguide/toolchains.html)功能下载 Temurin 版本 Java，不过在 mac arm 需要手动安装两个版本 `brew install zulu@8 temurin@21`。如果您在构建过程中经常遇到 `e: Daemon compilation failed: Could not connect to Kotlin compile daemon` 报错，这可能与您使用的java发行版有关，您可以在报错上面几行找到 `[KOTLIN] Kotlin compilation 'jdkHome' argument:` 确定kotlin编译在使用的jdk，删除该jdk，让gradle自行下载需要的 Temurin 版本
 - 使用 Xcode 16+ 版本。您可以从 [https://xcodereleases.com](https://xcodereleases.com) 搜索下载最新发布版本 Xcode，并通过 `sudo xcode-select -s /path/to/Xcode.app` 命令指定构建过程中使用的xcode
 
 技巧：
@@ -32,31 +32,7 @@
 构建命令
 
 ```shell
-version='2.2.0-ohos-03'
-
-export KONAN_DATA_DIR=/Volumes/disk/cache/konan-flaky
-export GRADLE_USER_HOME=/Volumes/disk/cache/gradle-flaky
-
-./gradlew --stop
-./gradlew publish \
-    -PdeployVersion=$version \
-    -Pversions.kotlin-native=$version \
-    -PkonanVersion=$version \
-    -Pkotlin.native.enabled=false \
-    -Pbootstrap.local=false \
-    --dependency-verification=off
-
-
-./gradlew --stop
-./gradlew :kotlin-native:bundle publish \
-    -PdeployVersion=$version \
-    -Pversions.kotlin-native=$version \
-    -PkonanVersion=$version \
-    -Pbootstrap.kotlin.version=$version \
-    -Pbootstrap.local.version=$version \
-    -Pkotlin.native.enabled=true \
-    -Pbootstrap.local=true \
-    --dependency-verification=off
+bash scripts/build-ohos.sh
 ```
 
 发布产物在 [build/repo](./build/repo) 目录下

@@ -77,11 +77,7 @@ function GRADLE_NATIVE() {
       -Pbootstrap.local=true \
       -Pbootstrap.local.version="$DEPLOY_VERSION" \
       --dependency-verification=off \
-      "$@"
-
-    #   -Pkonan.xcodeForSimdOverlay="/Applications/Xcode-15.0.app" \
-    #   -Pkonan.sysrootForSimdOverlay="$SCRIPT_DIR/internal/simdOverlay" \
-      
+      "$@"      
 }
 
 export JDK_18=$(/usr/libexec/java_home -v 1.8)
@@ -91,7 +87,7 @@ if [ -z "$JDK_18" ]; then
 fi 
 
 readHostArch
-DEPLOY_VERSION=2.2.255-SNAPSHOT
+DEPLOY_VERSION=${DEPLOY_VERSION:-2.2.255-SNAPSHOT}
 
 [[ -e "$ROOT_DIR/local.properties" ]] && mv $ROOT_DIR/local.properties $ROOT_DIR/local.properties.bk
 echo -e "kotlin.build.isObsoleteJdkOverrideEnabled=true\n" >> $ROOT_DIR/local.properties

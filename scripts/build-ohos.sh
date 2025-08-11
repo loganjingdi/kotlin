@@ -77,10 +77,13 @@ function GRADLE_NATIVE() {
       -Pbootstrap.local=true \
       -Pbootstrap.local.version="$DEPLOY_VERSION" \
       --dependency-verification=off \
+      --rerun-tasks \
       "$@"      
 }
 
-export JDK_18=$(/usr/libexec/java_home -v 1.8)
+if [ -z "$JDK_18" ]; then
+  export JDK_18=$(/usr/libexec/java_home -v 1.8)
+fi
 if [ -z "$JDK_18" ]; then 
   echo "JDK 1.8 is required. Please download and set JDK_18 to the home of JDK 1.8. Exiting."
   exit 1
@@ -94,10 +97,12 @@ echo -e "kotlin.build.isObsoleteJdkOverrideEnabled=true\n" >> $ROOT_DIR/local.pr
 ./gradlew --stop
 
 stepBegin "Publish boostrap Kotlin libs to local dir: 'build/repo'."
-./gradlew publish install -Pkotlin.native.enabled=false -PdeployVersion=$DEPLOY_VERSION -Pversions.kotlin-native=$DEPLOY_VERSION -PkonanVersion=$DEPLOY_VERSION -Pbootstrap.local=false
+./gradlew publish install --rerun-tasks -Pkotlin.native.enabled=false -PdeployVersion=$DEPLOY_VERSION -Pversions.kotlin-native=$DEPLOY_VERSION -PkonanVersion=$DEPLOY_VERSION -Pbootstrap.local=false
 stepEnd
 
 stepBegin "Build maven part and publish."
+java_home_bk=$JAVA_HOME
+JAVA_HOME=$JDK_18
 $ROOT_DIR/libraries/mvnw -DnewVersion=$DEPLOY_VERSION -DgenerateBackupPoms=false -DprocessAllModules=true -f $ROOT_DIR/libraries/pom.xml versions:set
 $ROOT_DIR/libraries/mvnw \
   -f $ROOT_DIR/libraries/pom.xml \
@@ -105,6 +110,7 @@ $ROOT_DIR/libraries/mvnw \
   -Ddeploy-url=file://$ROOT_DIR/build/repo \
   -Ddeploy-snapshot-repo=local \
   -Ddeploy-snapshot-url=file://$ROOT_DIR/build/repo
+JAVA_HOME=$java_home_bk
 stepEnd
 
 stepBegin "Clean Kotlin Native dist."

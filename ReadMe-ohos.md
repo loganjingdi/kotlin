@@ -8,9 +8,9 @@
 
 [![Build OH LLVM 19](https://github.com/linhandev/kotlin/actions/workflows/build-llvm.yaml/badge.svg)](https://github.com/linhandev/kotlin/actions/workflows/build-llvm.yaml)
 
-2.2版本Kotlin/Native使用[llvm 19.1.4](https://github.com/Kotlin/llvm-project/blob/kotlin/llvm-19-apple/cmake/Modules/LLVMVersion.cmake)生成二进制产物。本项目使用[19.1.7](https://gitee.com/openharmony/third_party_llvm-project/blob/llvm-19.1.7/cmake/Modules/LLVMVersion.cmake)版本llvm打包鸿蒙二进制，llvm代码来自 [https://gitee.com/openharmony/third_party_llvm-project/tree/llvm-19.1.7](https://gitee.com/openharmony/third_party_llvm-project/tree/llvm-19.1.7)。
+2.2版本Kotlin/Native使用[llvm 19.1.4](https://github.com/Kotlin/llvm-project/blob/kotlin/llvm-19-apple/cmake/Modules/LLVMVersion.cmake)生成二进制产物。本项目使用[llvm 19.1.7](https://gitee.com/openharmony/third_party_llvm-project/blob/llvm-19.1.7/cmake/Modules/LLVMVersion.cmake)打包鸿蒙二进制，llvm代码来自 [https://gitee.com/openharmony/third_party_llvm-project/tree/llvm-19.1.7](https://gitee.com/openharmony/third_party_llvm-project/tree/llvm-19.1.7)。
 
-为避免环境问题影响构建我们提供了用于打包llvm的[GitHub Action脚本](https://github.com/linhandev/kotlin/blob/2.2.0-ohos/.github/workflows/build-llvm.yml)。其中大部分构建工作在Linux Docker中执行，只有在Mac上运行的二进制需要在Mac上构建。Github Action提供的runner单次构建最多运行6h不够在Linux上完成llvm构建，因此您需要按照[文档](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners)在项目中添加一个Linux的self hosted runner。实际的构建会在docker中执行，linux执行机上需要安装并启动docker，action脚本中会配置构建所需的环境
+为避免环境问题影响构建我们提供了用于打包llvm的[GitHub Action脚本](https://github.com/linhandev/kotlin/blob/2.2.0-ohos/.github/workflows/build-llvm.yaml)。其中大部分构建工作在Linux Docker中执行，只有在Mac上运行的二进制需要在Mac上构建。Github Action提供的runner单次构建最多运行6h不够在Linux上完成llvm构建，因此您需要按照[文档](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners)在项目中添加一个Linux的self hosted runner。实际的构建会在docker中执行，linux执行机上需要安装并启动docker，action脚本中会配置构建所需的环境
 
 ### 构建 Kotlin
 
@@ -18,8 +18,9 @@
 
 构建Kotlin过程中本项目对环境的要求和上游社区一致，主要需要注意的是java和xcode版本
 
-- kotlin构建过程中会使用[Gradle toolchains](https://docs.gradle.org/current/userguide/toolchains.html)功能下载 Temurin 版本 Java，不过在 mac arm 需要手动安装两个版本 `brew install zulu@8 temurin@21`。如果您在构建过程中经常遇到 `e: Daemon compilation failed: Could not connect to Kotlin compile daemon` 报错，这可能与您使用的java发行版有关，您可以在报错上面几行找到 `[KOTLIN] Kotlin compilation 'jdkHome' argument:` 确定kotlin编译在使用的jdk，删除该jdk，让gradle自行下载需要的 Temurin 版本
-- 使用 Xcode 16+ 版本。您可以从 [https://xcodereleases.com](https://xcodereleases.com) 搜索下载最新发布版本 Xcode，并通过 `sudo xcode-select -s /path/to/Xcode.app` 命令指定构建过程中使用的xcode
+- kotlin构建过程中会使用[Gradle toolchains](https://docs.gradle.org/current/userguide/toolchains.html)功能下载 Temurin 版本 Java，不过在 mac arm 仍需手动安装两个版本 `brew install zulu@8 temurin@21`
+  - 如果您在maven打包步骤遇到 ` Could not find artifact com.sun:tools:iar:1.8.0 at specified path /path/to/java/lib/tools.jar ` 原因应该是您没有安装java 8或已有的java 8版本是jre不包含com.sun:tools，您可以通过 `/usr/libexec/java_home -V` 查看已经安装的所有java版本路径，找到其中zulu 8的java home，在运行脚本前手动设置 `export JDK_18=/path/to/zulu-8.jdk/Contents/Home`
+- 使用 Xcode 16+ 版本。您可以从 [https://xcodereleases.com](https://xcodereleases.com) 搜索下载最新的发布版本 Xcode，并通过 `sudo xcode-select -s /path/to/Xcode.app` 命令指定构建过程中使用的xcode
 
 技巧：
 - 修改 `kotlin-native/build-tools/src/main/kotlin/org/jetbrains/kotlin/konan/target/EnabledTargets.kt` 可以只出只支持鸿蒙的Kotlin版本加快构建。使用这种Kotlin版本的项目中只能声明打包鸿蒙产物，否则构建会失败。
@@ -27,11 +28,12 @@
   fun enabledTargets(platformManager: PlatformManager) = listOf(KonanTarget.OHOS_ARM64) // 单出鸿蒙
   ```
 
-您可以使用[Github Action](https://github.com/linhandev/kotlin/blob/2.2.0-ohos/.github/workflows/build-kn.yaml)构建Kotlin，因Github提供的mac x64 runner操作系统版本过老装不上xcode 16，如果要构建mac x64的产物需要您添加self hosted runner。
+您可以使用[Github Action](https://github.com/linhandev/kotlin/blob/2.2.0-ohos/.github/workflows/build-kn.yaml)构建Kotlin，因Github提供的mac x64 runner操作系统版本过老装不上xcode 16，如果要构建mac x64的产物需要您添加一个mac x64的self hosted runner。
 
 构建命令
 
 ```shell
+# export JDK_18=/path/to/zulu-8.jdk/Contents/Home # 如果maven构建找不到 com.sun:tools:iar:1.8.0，可手动指定java 8地址
 bash scripts/build-ohos.sh
 ```
 
@@ -148,3 +150,24 @@ maven("https://kotlinnativeohos.online/maven")
 如果使用本项目在本地出包后想使用本地版本，将maven仓库uri指向本项目的 `build/repo` 目录
 
 2. 切换kotlin版本，当前本项目最新版本为 2.2.0-ohos-02
+
+## 鸿蒙化修改梳理
+
+Credit: 修改点参照 [KuiklyBase-kotlin](https://github.com/Tencent-TDS/KuiklyBase-kotlin)，基本为其子集
+
+总体思路：
+- 鸿蒙平台和其他平台共LLVM前端，使用支持打鸿蒙二进制的LLVM后端
+- 大多数列出了所有平台的地方需要补充一个OHOS
+- 鸿蒙编译相关的配置与Linux较为接近
+- 提供封装鸿蒙系统API的platform def文件
+
+修改点：
+- 构建脚本：[本地构建](./scripts/build-ohos.sh)，[Action流水线](./.github/workflows/)
+- 修改Kotlin Native LLVM相关依赖下载地址：[konan.properties](kotlin-native/konan/konan.properties#L18)，[build.gradle.kts](kotlin-native/dependencies/build.gradle.kts#L15)，这个端点的详细介绍见[在线发布](#在线发布)章节
+- 配置编译鸿蒙二进制使用的llvm后端和编译选项：[konan.properties](kotlin-native/konan/konan.properties#L920)
+- 鸿蒙系统接口 platform cinterop klib 库定义：[kotlin-native/platformLibs/src/platform/ohos](kotlin-native/platformLibs/src/platform/ohos)，针对 5.0.11.110 版本，sdk 15
+- 鸿蒙平台相关配置项定义：[Configurables.kt](native/utils/src/org/jetbrains/kotlin/konan/target/Configurables.kt)，[ConfigurablesImpl.kt](native/utils/src/org/jetbrains/kotlin/konan/target/ConfigurablesImpl.kt)
+- Kotlin侧支持hilog和hitrace：[Porting.cpp](kotlin-native/runtime/src/main/cpp/Porting.cpp#L87)
+- KMP插件增加鸿蒙目标定义：[KotlinTargetContainerWithPresetFunctions.kt](libraries/tools/kotlin-gradle-plugin/src/common/kotlin/org/jetbrains/kotlin/gradle/dsl/KotlinTargetContainerWithPresetFunctions.kt#L30)，
+- [额外的header搜索路径](native/utils/src/org/jetbrains/kotlin/konan/target/ClangArgs.kt#L180)，[鸿蒙链接参数配置](native/utils/src/org/jetbrains/kotlin/konan/target/Linker.kt#L180)，[鸿蒙平台使用单独的llvm后端](kotlin-native/build-tools/src/main/kotlin/org/jetbrains/kotlin/ExecClang.kt#L110)
+- 其余的修改主要为零散的参照其他平台添加鸿蒙平台配置

@@ -79,7 +79,6 @@ function GRADLE_NATIVE() {
       -Pbootstrap.local=true \
       -Pbootstrap.local.version="$DEPLOY_VERSION" \
       --dependency-verification=off \
-      --rerun-tasks \
       "$@"      
 }
 
@@ -98,7 +97,7 @@ echo -e "kotlin.build.isObsoleteJdkOverrideEnabled=true\n" >> $ROOT_DIR/local.pr
 ./gradlew --stop
 
 stepBegin "Publish boostrap Kotlin libs to local dir: 'build/repo'."
-./gradlew publish install --rerun-tasks -Pkotlin.native.enabled=false -PdeployVersion=$DEPLOY_VERSION -Pversions.kotlin-native=$DEPLOY_VERSION -PkonanVersion=$DEPLOY_VERSION -Pbootstrap.local=false
+./gradlew publish install -Pkotlin.native.enabled=false -PdeployVersion=$DEPLOY_VERSION -Pversions.kotlin-native=$DEPLOY_VERSION -PkonanVersion=$DEPLOY_VERSION -Pbootstrap.local=false
 stepEnd
 
 stepBegin "Build maven part and publish."

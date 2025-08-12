@@ -250,14 +250,13 @@ extern "C" KInt Kotlin_String_getStringLength(KConstRef thiz) {
 
 #if KONAN_OHOS
 extern "C" KNativePtr Kotlin_String_toNapiValue(KConstRef thiz, KNativePtr env) {
-    auto toArray = thiz->array();
-    // 获取字符串的 UTF-16 数据
-    const char16_t* utf16Chars = (const char16_t*)CharArrayAddressOfElementAt(toArray, 0);
-    // 获取字符串长度（字符数，而非字节数）
-    size_t length = toArray->count_;
+    auto header = StringHeader::of(thiz);
+    if (header->encoding() != StringEncoding::kUTF16) ThrowIllegalArgumentException();
 
+    const KChar* utf16Chars = reinterpret_cast<const KChar*>(header->data());
+    size_t length = header->size();
     napi_value result;
-    napi_create_string_utf16((napi_env)env, utf16Chars, length, &result);
+    napi_create_string_utf16((napi_env)env, (const char16_t*)utf16Chars, length, &result);
     return (KNativePtr)result;
 }
 #endif

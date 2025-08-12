@@ -17,6 +17,8 @@
 # limitations under the License.
 #
 
+DEPLOY_VERSION=${DEPLOY_VERSION:-2.2.255-SNAPSHOT}
+
 # chdir to project root.
 SCRIPT_DIR=$(cd $(dirname $0) && pwd -P)
 ROOT_DIR=$SCRIPT_DIR/../
@@ -90,7 +92,6 @@ if [ -z "$JDK_18" ]; then
 fi 
 
 readHostArch
-DEPLOY_VERSION=${DEPLOY_VERSION:-2.2.255-SNAPSHOT}
 
 [[ -e "$ROOT_DIR/local.properties" ]] && mv $ROOT_DIR/local.properties $ROOT_DIR/local.properties.bk
 echo -e "kotlin.build.isObsoleteJdkOverrideEnabled=true\n" >> $ROOT_DIR/local.properties

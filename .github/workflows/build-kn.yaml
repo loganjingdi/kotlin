@@ -22,10 +22,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runs-on:
-          - [self-hosted, macOS, X64, kn-builder]
-          - [self-hosted, macOS, ARM64, kn-builder]
+        include:
+          # - runs-on: [self-hosted, macOS, X64, kn-builder]
+          # - runs-on: [self-hosted, macOS, ARM64, kn-builder]
+          - runs-on: [self-hosted, Linux, X64, kn-builder]
+            container: ubuntu:24.04
     runs-on: ${{ matrix.runs-on }}
+    container: ${{ matrix.container }}
     steps:
       - name: Check xcode
         if: ${{ runner.os == 'macOS' }}
@@ -53,7 +56,8 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Env info
+      - name: Env info (macOS)
+        if: ${{ runner.os == 'macOS' }}
         run: |
           set -ex
           uname -a
@@ -61,6 +65,14 @@ jobs:
           echo $JAVA_HOME
           /usr/libexec/java_home -v 1.8
           /usr/libexec/java_home -V
+
+      - name: Env info (Linux)
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          set -ex
+          uname -a
+          java --version
+          echo $JAVA_HOME
 
       - name: Checkout source from 2.2.0-ohos branch
         uses: actions/checkout@v4
@@ -83,6 +95,8 @@ jobs:
           export KONAN_DATA_DIR=$(realpath ..)/cache/konan
           export GRADLE_USER_HOME=$(realpath ..)/cache/gradle
 
+          rm -rf ./build/
+          
           for i in {1..3}; do
             echo "Attempt $i to build Kotlin Native..."
             bash ./scripts/build-ohos.sh && break

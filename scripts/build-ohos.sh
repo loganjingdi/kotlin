@@ -88,8 +88,6 @@ stepBegin "Publish boostrap Kotlin libs to local dir: 'build/repo'."
 stepEnd
 
 stepBegin "Build maven part and publish."
-java_home_bk=$JAVA_HOME
-JAVA_HOME=$JDK_18
 $ROOT_DIR/libraries/mvnw -DnewVersion=$DEPLOY_VERSION -DgenerateBackupPoms=false -DprocessAllModules=true -f $ROOT_DIR/libraries/pom.xml versions:set
 $ROOT_DIR/libraries/mvnw \
   -f $ROOT_DIR/libraries/pom.xml \
@@ -97,7 +95,6 @@ $ROOT_DIR/libraries/mvnw \
   -Ddeploy-url=file://$ROOT_DIR/build/repo \
   -Ddeploy-snapshot-repo=local \
   -Ddeploy-snapshot-url=file://$ROOT_DIR/build/repo
-JAVA_HOME=$java_home_bk
 stepEnd
 
 stepBegin "Clean Kotlin Native dist."

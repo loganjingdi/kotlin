@@ -17,16 +17,25 @@
 # limitations under the License.
 #
 
-DEPLOY_VERSION=${DEPLOY_VERSION:-2.2.255-SNAPSHOT}
 
-# chdir to project root.
+# go to project root.
 SCRIPT_DIR=$(cd $(dirname $0) && pwd -P)
 ROOT_DIR=$SCRIPT_DIR/../
 cd $ROOT_DIR
 echo "cd $ROOT_DIR"
 
-export KONAN_DATA_DIR=$ROOT_DIR/build/cache/konan
-export GRADLE_USER_HOME=$ROOT_DIR/build/cache/gradle
+# settings
+DEPLOY_VERSION=${DEPLOY_VERSION:-2.2.255-SNAPSHOT}
+export KONAN_DATA_DIR=${KONAN_DATA_DIR:-$ROOT_DIR/build/cache/konan}
+export GRADLE_USER_HOME=${GRADLE_USER_HOME:-$ROOT_DIR/build/cache/gradle}
+
+if [ -z "$JDK_18" ] && [[ "$(uname -s)" == "Darwin" ]]; then
+  export JDK_18=$(/usr/libexec/java_home -v 1.8)
+fi
+if [ -z "$JDK_18" ]; then
+  echo "JDK 1.8 is required. Install JDK 8, run export JDK_18=<path_to_jdk_8>, then try again. Exiting."
+  exit 1
+fi
 
 STEP=1
 STEP_MESSAGE=""
@@ -65,14 +74,6 @@ function GRADLE_NATIVE() {
       --dependency-verification=off \
       "$@"      
 }
-
-if [ -z "$JDK_18" ] && [[ "$(uname -s)" == "Darwin" ]]; then
-  export JDK_18=$(/usr/libexec/java_home -v 1.8)
-fi
-if [ -z "$JDK_18" ]; then
-  echo "JDK 1.8 is required. Install JDK 8, run export JDK_18=<path_to_jdk_8>, then try again. Exiting."
-  exit 1
-fi 
 
 readHostArch
 

@@ -17,6 +17,10 @@ on:
         default: false
         type: boolean
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     strategy:
@@ -44,9 +48,6 @@ jobs:
             echo "Error: Xcode version $XCODE_VERSION is less than required version $REQUIRED_VERSION"
             exit 1
           fi
-
-          /usr/libexec/java_home -v 1.8
-          /usr/libexec/java_home -V
 
       - uses: actions/setup-java@v4
         id: setup-java-8
@@ -91,6 +92,7 @@ jobs:
           git clean -dfx
 
       - name: Clean build output
+
         run: rm -rf ./build/
 
       - name: Publish Kotlin Native

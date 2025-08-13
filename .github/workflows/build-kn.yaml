@@ -79,7 +79,7 @@ jobs:
         run: |
           
           export DEPLOY_VERSION=${{ inputs.version }}
-          export JDK_18=${{ steps.setup-java-8.outputs.java-home }}
+          export JDK_18=${{ steps.setup-java-8.outputs.path }}
           export KONAN_DATA_DIR=$(realpath ..)/cache/konan
           export GRADLE_USER_HOME=$(realpath ..)/cache/gradle
 

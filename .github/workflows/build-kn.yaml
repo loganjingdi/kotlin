@@ -100,6 +100,7 @@ jobs:
         with:
           timeout_minutes: 600
           max_attempts: 8
+          shell: bash
           command: |
             
             export DEPLOY_VERSION=${{ inputs.version }}

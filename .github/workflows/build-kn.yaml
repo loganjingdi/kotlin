@@ -108,7 +108,7 @@ jobs:
             export KONAN_DATA_DIR=$(realpath ..)/cache/konan
             export GRADLE_USER_HOME=$(realpath ..)/cache/gradle
   
-            ./scripts/build-ohos.sh
+            bash ./scripts/build-ohos.sh
 
       - name: Upload local repo
         uses: actions/upload-artifact@v4

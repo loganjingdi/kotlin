@@ -37,7 +37,6 @@ function stepBegin() {
 }
 
 function stepEnd() {
-  okOrExit ":::: Step $STEP: $STEP_MESSAGE - Failed, exiting..."
   ((STEP++))
 }
 
@@ -45,26 +44,11 @@ function cleanUp() {
   mv $ROOT_DIR/local.properties.bk $ROOT_DIR/local.properties
 }
 
-function okOrExit() {
-   if [ $? -ne 0 ]; then
-     echo $1
-     cleanUp
-     exit 1
-   fi
-}
-
 function readHostArch() {
-  # Check if the OS is macOS
-  if [[ "$(uname -s)" == "Darwin" ]]; then
-      # Check if the architecture is aarch64 (arm64)
-      if [[ "$(uname -m)" == "arm64" ]]; then
-          ARCH=aarch64
-      else
-          ARCH=x86_64
-      fi
+  if [[ "$(uname -m)" == "arm64" ]]; then
+      ARCH=aarch64
   else
-      echo "Not running on macOS， exiting."
-      exit 1
+      ARCH=x86_64
   fi
   echo "Build on $ARCH."
 }
@@ -82,11 +66,11 @@ function GRADLE_NATIVE() {
       "$@"      
 }
 
-if [ -z "$JDK_18" ]; then
+if [ -z "$JDK_18" ] && [[ "$(uname -s)" == "Darwin" ]]; then
   export JDK_18=$(/usr/libexec/java_home -v 1.8)
 fi
-if [ -z "$JDK_18" ]; then 
-  echo "JDK 1.8 is required. Please download and set JDK_18 to the home of JDK 1.8. Exiting."
+if [ -z "$JDK_18" ]; then
+  echo "JDK 1.8 is required. Install JDK 8, run export JDK_18=<path_to_jdk_8>, then try again. Exiting."
   exit 1
 fi 
 
@@ -95,6 +79,8 @@ readHostArch
 [[ -e "$ROOT_DIR/local.properties" ]] && mv $ROOT_DIR/local.properties $ROOT_DIR/local.properties.bk
 echo -e "kotlin.build.isObsoleteJdkOverrideEnabled=true\n" >> $ROOT_DIR/local.properties
 ./gradlew --stop
+
+set -ex
 
 stepBegin "Publish boostrap Kotlin libs to local dir: 'build/repo'."
 ./gradlew publish install -Pkotlin.native.enabled=false -PdeployVersion=$DEPLOY_VERSION -Pversions.kotlin-native=$DEPLOY_VERSION -PkonanVersion=$DEPLOY_VERSION -Pbootstrap.local=false
@@ -130,3 +116,5 @@ stepEnd
 stepBegin "Clean up."
 cleanUp
 cd -
+
+echo "All build steps SUCCEEDED."

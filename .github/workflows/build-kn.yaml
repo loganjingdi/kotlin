@@ -27,10 +27,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # - runs-on: [self-hosted, macOS, X64, kn-builder]
-          # - runs-on: [self-hosted, macOS, ARM64, kn-builder]
-          #          - runs-on: [self-hosted, Linux, X64, kn-builder]
-          #            container: ubuntu:24.04
+          - runs-on: [self-hosted, macOS, X64, kn-builder]
+          - runs-on: [self-hosted, macOS, ARM64, kn-builder]
+          - runs-on: [self-hosted, Linux, X64, kn-builder]
+            container: ubuntu:24.04
           - runs-on: [self-hosted, Windows, X64, kn-builder]
     runs-on: ${{ matrix.runs-on }}
     container: ${{ matrix.container }}

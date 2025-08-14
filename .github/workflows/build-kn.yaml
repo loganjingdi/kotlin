@@ -17,15 +17,23 @@ on:
         default: false
         type: boolean
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        runs-on:
-          - [self-hosted, macOS, X64, kn-builder]
-          - [self-hosted, macOS, ARM64, kn-builder]
+        include:
+          - runs-on: [self-hosted, macOS, X64, kn-builder]
+          - runs-on: [self-hosted, macOS, ARM64, kn-builder]
+          - runs-on: [self-hosted, Linux, X64, kn-builder]
+            container: ubuntu:24.04
+          - runs-on: [self-hosted, Windows, X64, kn-builder]
     runs-on: ${{ matrix.runs-on }}
+    container: ${{ matrix.container }}
     steps:
       - name: Check xcode
         if: ${{ runner.os == 'macOS' }}
@@ -42,6 +50,7 @@ jobs:
           fi
 
       - uses: actions/setup-java@v4
+        id: setup-java-8
         with:
           distribution: "zulu"
           java-version: "8"
@@ -52,7 +61,8 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Env info
+      - name: Env info (macOS)
+        if: ${{ runner.os == 'macOS' }}
         run: |
           set -ex
           uname -a
@@ -60,6 +70,14 @@ jobs:
           echo $JAVA_HOME
           /usr/libexec/java_home -v 1.8
           /usr/libexec/java_home -V
+
+      - name: Env info (Linux)
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          set -ex
+          uname -a
+          java --version
+          echo $JAVA_HOME
 
       - name: Checkout source from 2.2.0-ohos branch
         uses: actions/checkout@v4
@@ -70,13 +88,31 @@ jobs:
         if: ${{ inputs.nuke-cache }}
         run: |
           echo "Cleaning all caches..."
-          rm -rf ./build/cache/
+          rm -rf ../cache/
           git clean -dfx
 
+      - name: Clean build output
+
+        run: rm -rf ./build/
+
       - name: Publish Kotlin Native
-        run: |
-          export DEPLOY_VERSION=${{ inputs.version }}
-          bash ./scripts/build-ohos.sh
+        uses: nick-fields/retry@v2
+        with:
+          timeout_minutes: 600
+          max_attempts: 8
+          shell: bash
+          command: |
+
+            export DEPLOY_VERSION=${{ inputs.version }}
+            if [ ${{ runner.os }} == "Windows" ]; then
+              export JDK_18=$(cygpath -u "${{ steps.setup-java-8.outputs.path }}")
+            else
+              export JDK_18=${{ steps.setup-java-8.outputs.path }}
+            fi
+            export KONAN_DATA_DIR=$(realpath ..)/cache/konan
+            export GRADLE_USER_HOME=$(realpath ..)/cache/gradle
+
+            bash ./scripts/build-ohos.sh
 
       - name: Upload local repo
         uses: actions/upload-artifact@v4

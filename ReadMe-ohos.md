@@ -139,6 +139,8 @@ scp sysroot-ohos-aarch64-5.0.11.110.tar.gz  root@kotlinnativeohos.online:/var/ww
 
 ## 使用 2.2.0-ohos 版本 
 
+### 在线版本
+
 1. 在原来项目中指定maven仓的地方添加
 
 ```shell
@@ -147,9 +149,16 @@ maven("https://kotlinnativeohos.online/maven")
 
 > *注意这个maven仓库仅用于临时传递产物，随时有可能下线。这个仓库中的产物只经过极其有限的测试不能用于生产*
 
-如果使用本项目在本地出包后想使用本地版本，将maven仓库uri指向本项目的 `build/repo` 目录
-
 2. 切换kotlin版本，当前本项目最新版本为 2.2.0-ohos-02
+
+### 本地版本
+
+1. 与在线版本一样需要添加maven仓库，仓库地址为本项目 [build/repo](/build/repo/) 文件夹
+2. 切换kotlin版本，打包脚本默认版本为 [2.2.255-SNAPSHOT](/scripts/build-ohos.sh#L20)
+3. Kotlin Native 编译器 Konan 的依赖不受gradle管理，修改runtime，platformdef等组件的内容后**默认konan不会更新依赖**导致修改在下游项目中不生效，调试这一部分需要在下游项目根目录的 gradle.properties 中设置 `kotlin.native.home=` 本项目中 [kotlin-native/dist/](/kotlin-native/dist/) 文件夹地址
+```
+kotlin.native.home=/path/to/kotlin-native/dist/
+```
 
 ## 鸿蒙化修改梳理
 

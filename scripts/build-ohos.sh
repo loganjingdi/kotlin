@@ -17,14 +17,25 @@
 # limitations under the License.
 #
 
-# chdir to project root.
+
+# go to project root.
 SCRIPT_DIR=$(cd $(dirname $0) && pwd -P)
 ROOT_DIR=$SCRIPT_DIR/../
 cd $ROOT_DIR
 echo "cd $ROOT_DIR"
 
-export KONAN_DATA_DIR=$ROOT_DIR/build/cache/konan
-export GRADLE_USER_HOME=$ROOT_DIR/build/cache/gradle
+# settings
+DEPLOY_VERSION=${DEPLOY_VERSION:-2.2.255-SNAPSHOT}
+export KONAN_DATA_DIR=${KONAN_DATA_DIR:-$ROOT_DIR/build/cache/konan}
+export GRADLE_USER_HOME=${GRADLE_USER_HOME:-$ROOT_DIR/build/cache/gradle}
+
+if [ -z "$JDK_18" ] && [[ "$(uname -s)" == "Darwin" ]]; then
+  export JDK_18=$(/usr/libexec/java_home -v 1.8)
+fi
+if [ -z "$JDK_18" ]; then
+  echo "JDK 1.8 is required. Install JDK 8, run export JDK_18=<path_to_jdk_8>, then try again. Exiting."
+  exit 1
+fi
 
 STEP=1
 STEP_MESSAGE=""
@@ -35,7 +46,6 @@ function stepBegin() {
 }
 
 function stepEnd() {
-  okOrExit ":::: Step $STEP: $STEP_MESSAGE - Failed, exiting..."
   ((STEP++))
 }
 
@@ -43,26 +53,11 @@ function cleanUp() {
   mv $ROOT_DIR/local.properties.bk $ROOT_DIR/local.properties
 }
 
-function okOrExit() {
-   if [ $? -ne 0 ]; then
-     echo $1
-     cleanUp
-     exit 1
-   fi
-}
-
 function readHostArch() {
-  # Check if the OS is macOS
-  if [[ "$(uname -s)" == "Darwin" ]]; then
-      # Check if the architecture is aarch64 (arm64)
-      if [[ "$(uname -m)" == "arm64" ]]; then
-          ARCH=aarch64
-      else
-          ARCH=x86_64
-      fi
+  if [[ "$(uname -m)" == "arm64" ]]; then
+      ARCH=aarch64
   else
-      echo "Not running on macOS， exiting."
-      exit 1
+      ARCH=x86_64
   fi
   echo "Build on $ARCH."
 }
@@ -77,32 +72,22 @@ function GRADLE_NATIVE() {
       -Pbootstrap.local=true \
       -Pbootstrap.local.version="$DEPLOY_VERSION" \
       --dependency-verification=off \
-      --rerun-tasks \
       "$@"      
 }
 
-if [ -z "$JDK_18" ]; then
-  export JDK_18=$(/usr/libexec/java_home -v 1.8)
-fi
-if [ -z "$JDK_18" ]; then 
-  echo "JDK 1.8 is required. Please download and set JDK_18 to the home of JDK 1.8. Exiting."
-  exit 1
-fi 
-
 readHostArch
-DEPLOY_VERSION=${DEPLOY_VERSION:-2.2.255-SNAPSHOT}
 
 [[ -e "$ROOT_DIR/local.properties" ]] && mv $ROOT_DIR/local.properties $ROOT_DIR/local.properties.bk
 echo -e "kotlin.build.isObsoleteJdkOverrideEnabled=true\n" >> $ROOT_DIR/local.properties
 ./gradlew --stop
 
+set -ex
+
 stepBegin "Publish boostrap Kotlin libs to local dir: 'build/repo'."
-./gradlew publish install --rerun-tasks -Pkotlin.native.enabled=false -PdeployVersion=$DEPLOY_VERSION -Pversions.kotlin-native=$DEPLOY_VERSION -PkonanVersion=$DEPLOY_VERSION -Pbootstrap.local=false
+./gradlew publish install -Pkotlin.native.enabled=false -PdeployVersion=$DEPLOY_VERSION -Pversions.kotlin-native=$DEPLOY_VERSION -PkonanVersion=$DEPLOY_VERSION -Pbootstrap.local=false
 stepEnd
 
 stepBegin "Build maven part and publish."
-java_home_bk=$JAVA_HOME
-JAVA_HOME=$JDK_18
 $ROOT_DIR/libraries/mvnw -DnewVersion=$DEPLOY_VERSION -DgenerateBackupPoms=false -DprocessAllModules=true -f $ROOT_DIR/libraries/pom.xml versions:set
 $ROOT_DIR/libraries/mvnw \
   -f $ROOT_DIR/libraries/pom.xml \
@@ -110,7 +95,6 @@ $ROOT_DIR/libraries/mvnw \
   -Ddeploy-url=file://$ROOT_DIR/build/repo \
   -Ddeploy-snapshot-repo=local \
   -Ddeploy-snapshot-url=file://$ROOT_DIR/build/repo
-JAVA_HOME=$java_home_bk
 stepEnd
 
 stepBegin "Clean Kotlin Native dist."
@@ -130,3 +114,5 @@ stepEnd
 stepBegin "Clean up."
 cleanUp
 cd -
+
+echo "All build steps SUCCEEDED."

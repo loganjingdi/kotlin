@@ -16,6 +16,9 @@
 #include "AnyPage.hpp"
 #include "CustomLogging.hpp"
 #include "GCApi.hpp"
+#if KONAN_OHOS
+#include <hilog/log.h>
+#endif
 
 namespace kotlin::alloc {
 
@@ -34,11 +37,21 @@ struct alignas(8) FixedBlockCell {
 
 class alignas(kPageAlignment) FixedBlockPage : public MultiObjectPage<FixedBlockPage> {
 public:
+#ifdef KONAN_OHOS
+    static inline constexpr size_t SIZE() {
+        return 16 * KiB;
+    }
+
+    static inline constexpr const int MAX_BLOCK_SIZE = 64;
+
+#else 
     static inline constexpr size_t SIZE() {
         return kotlin::compiler::fixedBlockPageSize() * KiB;
     }
 
     static inline constexpr const int MAX_BLOCK_SIZE = 128;
+
+#endif
 
     static inline constexpr size_t cellCount() {
         return (SIZE() - sizeof(FixedBlockPage)) / sizeof(FixedBlockCell);
@@ -91,6 +104,10 @@ public:
             // And we're done.
             break;
         }
+
+        // region KONAN_OHOS
+        OH_LOG_Print(LOG_APP, LOG_INFO, 0, "FixedblockPage", "[KN][gc]: FixPageAfterSweep: blockSize_=%{public}u aliveBlockCount=%{public}zu ", blockSize_, aliveBlocksCount);
+        // endregion
 
         allocatedSizeTracker_.afterSweep(aliveBlocksCount * blockSize_ * sizeof(FixedBlockCell));
 

@@ -58,6 +58,15 @@ public:
             used_.Push(page);
             return page;
         }
+
+        // region KONAN_OHOS
+        size_t ready = ready_.size();
+        size_t empty = empty_.size();
+        size_t used = used_.size();
+        size_t unswept = unswept_.size();
+        OH_LOG_Print(LOG_APP, LOG_INFO, 0, "PageStore", "[KN][gc]: NewPage: pointer=%{public}p, ready=%{public}zu empty=%{public}zu used=%{public}zu unswept=%{public}zu ", this, ready, empty, used, unswept);
+        // endregion    
+
         return NewPage(cellCount);
     }
 

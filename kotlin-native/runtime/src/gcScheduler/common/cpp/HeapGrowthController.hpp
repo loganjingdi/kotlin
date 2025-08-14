@@ -11,6 +11,10 @@
 #include <cstddef>
 #include <cstdint>
 
+#ifdef KONAN_OHOS
+#include <Allocator.hpp>
+#endif 
+
 #include "GCSchedulerConfig.hpp"
 #include "Logging.hpp"
 
@@ -47,6 +51,21 @@ public:
     // Called by the GC thread.
     void updateBoundaries(size_t aliveBytes) noexcept {
         if (config_.autoTune.load()) {
+// region KONAN_OHOS
+#ifdef KONAN_OHOS
+            size_t currentAllocatedBytes = alloc::allocatedBytes();
+
+            double targetHeapBytes = static_cast<double>(aliveBytes * (1 + config_.targetHeapUtilization));
+            double adjustedPrevTargetHeapBytes = static_cast<double>(targetHeapBytes_ * (1 + config_.targetHeapUtilization));
+            double scaledAliveBytes = static_cast<double>(aliveBytes * config_.heapTriggerCoefficient.load(std::memory_order_relaxed));
+            double utilizedAllocatedBytes = static_cast<double>(currentAllocatedBytes * (1 + config_.targetHeapUtilization));
+            double thresholdBytes = (targetHeapBytes + adjustedPrevTargetHeapBytes + scaledAliveBytes + utilizedAllocatedBytes) / 4;
+            if (!std::isfinite(thresholdBytes)) {
+                // This shouldn't happen in practice: targetHeapUtilization is in (0, 1]. But in case it does, don't touch anything.
+                return;
+            }
+            targetHeapBytes = std::min(thresholdBytes, static_cast<double>(config_.minHeapBytes.load(std::memory_order_relaxed)));
+#else 
             double targetHeapBytes = static_cast<double>(aliveBytes) / config_.targetHeapUtilization;
             if (!std::isfinite(targetHeapBytes)) {
                 // This shouldn't happen in practice: targetHeapUtilization is in (0, 1]. But in case it does, don't touch anything.
@@ -55,6 +74,8 @@ public:
             double minHeapBytes = static_cast<double>(config_.minHeapBytes.load(std::memory_order_relaxed));
             double maxHeapBytes = static_cast<double>(config_.maxHeapBytes.load(std::memory_order_relaxed));
             targetHeapBytes = std::min(std::max(targetHeapBytes, minHeapBytes), maxHeapBytes);
+#endif 
+// endregion
             triggerHeapBytes_ = static_cast<size_t>(targetHeapBytes * config_.heapTriggerCoefficient.load(std::memory_order_relaxed));
             config_.targetHeapBytes.store(static_cast<int64_t>(targetHeapBytes), std::memory_order_relaxed);
             targetHeapBytes_ = static_cast<size_t>(targetHeapBytes);

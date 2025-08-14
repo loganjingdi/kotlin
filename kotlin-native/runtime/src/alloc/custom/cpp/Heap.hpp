@@ -82,6 +82,14 @@ public:
         });
     }
 
+    // region KONAN_OHOS
+    void onFinishGC() noexcept;
+    void TraverseNextFitPages() noexcept;
+    void TraverseFixedBlockPages() noexcept;
+    void TraverseSingleObjectPages() noexcept;
+    std::size_t FixedPageCount() const noexcept { return fixedPageCount_.load(); }
+    // endregion
+
 private:
     PageStore<FixedBlockPage, ObjectSweepTraits> fixedBlockPages_[FixedBlockPage::MAX_BLOCK_SIZE + 1];
     PageStore<NextFitPage, ObjectSweepTraits> nextFitPages_;
@@ -95,6 +103,10 @@ private:
     std::atomic<std::size_t> concurrentSweepersCount_ = 0;
 
     AllocatedSizeTracker::Heap allocatedSizeTracker_{};
+
+    // region Rush4C
+    std::atomic<std::size_t> fixedPageCount_ = 0;
+    // endregion
 };
 
 } // namespace kotlin::alloc

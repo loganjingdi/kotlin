@@ -18,7 +18,9 @@
 #include "GCApi.hpp"
 #include "Memory.h"
 #include "ThreadRegistry.hpp"
-
+#if KONAN_OHOS
+#include <hilog/log.h>
+#endif
 namespace kotlin::alloc {
 
 void Heap::PrepareForGC() noexcept {
@@ -131,5 +133,45 @@ void Heap::ClearForTests() noexcept {
     fixedBlockExtraObjectPages_.Clear();
     singleExtraObjectPages_.Clear();
 }
+
+// region KONAN_OHOS
+void Heap::onFinishGC() noexcept {
+    TraverseFixedBlockPages();
+    TraverseNextFitPages();
+    TraverseSingleObjectPages();
+}
+
+void Heap::TraverseFixedBlockPages() noexcept {
+    // FixedBlockPage 特殊处理
+    size_t ready = 0, empty = 0, used = 0, unswept = 0;
+    for (int bs = 0; bs <= FixedBlockPage::MAX_BLOCK_SIZE; ++bs) {
+        auto& store = fixedBlockPages_[bs];
+        ready += store.ready_.size();
+        empty += store.empty_.size();
+        used += store.used_.size();
+        unswept += store.unswept_.size();
+    }
+
+    fixedPageCount_.fetch_add(ready + empty + used + unswept);
+
+    OH_LOG_Print(LOG_APP, LOG_INFO, 0, "Heap", "[KN][gc]: FixPageStore: this=%{public}p, ready=%{public}zu empty=%{public}zu used=%{public}zu unswept=%{public}zu", this, ready, empty, used, unswept);
+}
+
+void Heap::TraverseNextFitPages() noexcept {
+    size_t ready = nextFitPages_.ready_.size();
+    size_t empty = nextFitPages_.empty_.size();
+    size_t used = nextFitPages_.used_.size();
+    size_t unswept = nextFitPages_.unswept_.size();
+
+    OH_LOG_Print(LOG_APP, LOG_INFO, 0, "Heap", "[KN][gc]: NextFitPageStore: ready=%{public}zu empty=%{public}zu used=%{public}zu unswept=%{public}zu", ready, empty, used, unswept);
+}
+
+void Heap::TraverseSingleObjectPages() noexcept {
+    size_t used = singleObjectPages_.used_.size();
+    size_t unswept = singleObjectPages_.unswept_.size();
+
+    OH_LOG_Print(LOG_APP, LOG_INFO, 0, "Heap", "[KN][gc]: SingleObjectPageStore: used=%{public}zu unswept=%{public}zu", used, unswept);
+}
+// endregion
 
 } // namespace kotlin::alloc

@@ -102,6 +102,12 @@ void alloc::Allocator::scheduleFinalization(gc::GCHandle gcHandle) noexcept {
     impl_->finalizerProcessor().schedule(std::move(queue), gcHandle.getEpoch());
 }
 
+// region KONAN_OHOS
+void alloc::Allocator::onFinishGC() noexcept {
+    impl_->heap().onFinishGC();
+}
+// endregion
+
 void alloc::initObjectPool() noexcept {}
 
 void alloc::compactObjectPoolInCurrentThread() noexcept {}

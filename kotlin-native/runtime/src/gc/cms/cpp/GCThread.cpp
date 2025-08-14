@@ -16,6 +16,10 @@
 #include "ThreadRegistry.hpp"
 #include "ThreadSuspension.hpp"
 
+#if KONAN_OHOS
+#include <hilog/log.h>
+#endif
+
 using namespace kotlin;
 
 gc::internal::GCThread::GCThread(
@@ -74,6 +78,14 @@ void gc::internal::GCThread::PerformFullGC(int64_t epoch) noexcept {
     scheduler.onGCFinish(epoch, gcHandle.getKeptSizeBytes());
     state_.finish(epoch);
     gcHandle.finished();
+
+
+    // region KONAN_OHOS
+    OH_LOG_Print(LOG_APP, LOG_INFO, 0, "xxx", "[KN][gc]: start finishGC GCStatistics");
+    allocator_.onFinishGC();
+    OH_LOG_Print(LOG_APP, LOG_INFO, 0, "xxx", "[KN][gc]: end finishGC GCStatistics");
+    // endregion
+
 
     // This may start a new thread. On some pthreads implementations, this may block waiting for concurrent thread
     // destructors running. So, it must ensured that no locks are held by this point.

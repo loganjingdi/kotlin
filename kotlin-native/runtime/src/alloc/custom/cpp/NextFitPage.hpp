@@ -23,7 +23,12 @@ namespace kotlin::alloc {
 
 class alignas(kPageAlignment) NextFitPage : public MultiObjectPage<NextFitPage> {
 public:
+
+#ifdef KONAN_OHOS
+    static inline constexpr const size_t SIZE = 64 * KiB;
+#else 
     static inline constexpr const size_t SIZE = 256 * KiB;
+#endif
 
     static inline constexpr int cellCount() {
         return AllocationSize::bytesExactly(SIZE - sizeof(NextFitPage)).inCells();

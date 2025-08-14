@@ -39,6 +39,10 @@ public:
         // TODO: Move into AllocatorTestSupport.hpp
         void clearForTests() noexcept;
 
+        // region KONAN_OHOS
+        void onFinishGC() noexcept;
+        // endregion
+        
     private:
         std::unique_ptr<Impl> impl_;
     };
@@ -66,6 +70,11 @@ public:
 
     void sweep(gc::GCHandle gcHandle) noexcept;
     void scheduleFinalization(gc::GCHandle gcHandle) noexcept;
+
+    // region KONAN_OHOS
+    void onFinishGC() noexcept;
+    // endregion
+
 
 private:
     std::unique_ptr<Impl> impl_;
